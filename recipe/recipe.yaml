@@ -1,6 +1,6 @@
 context:
   name: pykmclib
-  version: "0.1.0"
+  version: "0.2.0"
 
 package:
   name: ${{ name|lower }}
@@ -8,14 +8,13 @@ package:
 
 source:
   url: https://github.com/LiuGaoyong/pykmclib/releases/download/v${{ version }}/${{ name }}-${{ version }}.tar.gz
-  sha256: 803e7c322cff401d1645892112f8a40681b6e700ebb1d862b276823c89eb8a5e
+  sha256: 3e11763100e634f271644187504efa7fd57b05c7398c3e929019efba6487e99b
 
 build:
   number: 0
-  # hydra-core >=1.4.0rc3 (required on Python >=3.14) is not yet available on
-  # conda-forge main; re-enable Python >=3.14 once hydra-core 1.4 is packaged.
-  skip:
-    - match(python, ">=3.14")
+  python:
+    entry_points:
+      - pykmclib = pykmclib.cli:main
   script:
     - if: unix
       then: export CMAKE_GENERATOR=Ninja
@@ -27,7 +26,8 @@ requirements:
       then:
         - python
         - cross-python_${{ target_platform }}
-        - pybind11
+        - scikit-build-core >=1.1
+        - pybind11 >=3.0
     - ${{ compiler('c') }}
     - ${{ stdlib('c') }}
     - ${{ compiler('cxx') }}
@@ -41,8 +41,10 @@ requirements:
     - pybind11 >=3.0
   run:
     - python
-    - numpy >=1.21    
-    - hydra-core >=1.3
+    - numpy >=1.21
+    - pyyaml >=6.0
+    - if: match(python, "<3.11")
+      then: tomli >=2.0
 
 tests:
   - python:
@@ -57,6 +59,7 @@ tests:
       pip_check: true
   - script:
       - python -c "from pykmclib.core.backend import Backend, Custom; assert Backend.MPICommons.isMaster()"
+      - pykmclib --help
       - pytest -q tests
     requirements:
       run:
